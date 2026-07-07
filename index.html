@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的动态可视化平台</title>
+    <!-- 引入 Font Awesome & ECharts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b0f1a 0%, #1a1f2f 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #e8edf5;
+        }
+
+        .app-container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* 顶部导航 */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 16px 32px;
+            margin-bottom: 28px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .navbar .brand {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #64b5f6, #42a5f5, #1e88e5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .navbar .brand i {
+            margin-right: 10px;
+            color: #42a5f5;
+            -webkit-text-fill-color: #42a5f5;
+        }
+
+        .navbar .badge-group span {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            margin-left: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: #aab;
+        }
+
+        /* 统计卡片 */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 18px 24px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(66, 165, 245, 0.3);
+        }
+
+        .stat-card .label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8892b0;
+            margin-bottom: 6px;
+        }
+
+        .stat-card .num {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e0e7ff, #90caf9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-card .sub {
+            font-size: 0.85rem;
+            color: #b0bec5;
+        }
+
+        /* 上传区域 */
+        .upload-zone {
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            padding: 30px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 24px;
+        }
+
+        .upload-zone:hover {
+            border-color: #42a5f5;
+            background: rgba(66, 165, 245, 0.05);
+        }
+
+        .upload-zone i {
+            font-size: 2.8rem;
+            color: #42a5f5;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .upload-zone .hint {
+            color: #8892b0;
+            font-size: 0.9rem;
+        }
+
+        .upload-zone .file-info {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            padding: 8px 20px;
+            border-radius: 60px;
+        }
+
+        .file-info .file-name {
+            font-weight: 600;
+            color: #e0e7ff;
+        }
+
+        .file-info .remove-btn {
+            background: none;
+            border: none;
+            color: #ef5350;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 0 4px;
+        }
+
+        /* 筛选栏 */
+        .filter-bar {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px 30px;
+            align-items: flex-start;
+        }
+
+        .filter-section {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .filter-section .title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8892b0;
+            margin-bottom: 8px;
+        }
+
+        .city-check-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            max-height: 70px;
+            overflow-y: auto;
+        }
+
+        .city-check-group label {
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            color: #cdd6f4;
+        }
+
+        .city-check-group input[type="checkbox"] {
+            accent-color: #42a5f5;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+
+        .time-btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .time-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40px;
+            padding: 4px 16px;
+            color: #b0bec5;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .time-btn:hover {
+            border-color: #42a5f5;
+            color: #fff;
+        }
+
+        .time-btn.active {
+            background: #1e88e5;
+            border-color: #1e88e5;
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(30, 136, 229, 0.4);
+        }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40px;
+            padding: 4px 16px;
+            color: #b0bec5;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        .action-btn.primary {
+            background: #1e88e5;
+            border-color: #1e88e5;
+            color: #fff;
+        }
+
+        .action-btn.primary:hover {
+            background: #1565c0;
+        }
+
+        .city-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .city-input-group input {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 40px;
+            padding: 6px 16px;
+            color: #fff;
+            font-size: 0.8rem;
+            flex: 1;
+            min-width: 100px;
+            outline: none;
+        }
+
+        .city-input-group input:focus {
+            border-color: #42a5f5;
+        }
+
+        .city-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(66, 165, 245, 0.15);
+            border: 1px solid rgba(66, 165, 245, 0.2);
+            border-radius: 40px;
+            padding: 2px 12px;
+            font-size: 0.75rem;
+            margin: 2px 4px 2px 0;
+            color: #90caf9;
+        }
+
+        .city-badge .remove {
+            cursor: pointer;
+            margin-left: 6px;
+            color: #ef5350;
+            font-weight: 700;
+        }
+
+        /* 图表类型切换 */
+        .chart-type-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+
+        .chart-type-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 40px;
+            padding: 6px 18px;
+            color: #8892b0;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chart-type-btn:hover {
+            border-color: #42a5f5;
+            color: #fff;
+        }
+
+        .chart-type-btn.active {
+            background: #1e88e5;
+            border-color: #1e88e5;
+            color: #fff;
+        }
+
+        /* 主图表 */
+        .chart-wrapper {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 24px;
+            height: 420px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .chart-wrapper .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .chart-wrapper .chart-header .title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #e0e7ff;
+        }
+
+        .chart-wrapper .chart-header .sub {
+            font-size: 0.7rem;
+            color: #8892b0;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 12px;
+            border-radius: 40px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: calc(100% - 30px);
+        }
+
+        /* 子图表网格 */
+        .sub-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .sub-grid .chart-wrapper {
+            height: 280px;
+            padding: 16px;
+            margin-bottom: 0;
+        }
+
+        .sub-grid .chart-wrapper .chart-header .title {
+            font-size: 0.85rem;
+        }
+
+        /* 表格 */
+        .table-wrapper {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px;
+            padding: 16px 20px;
+            overflow-x: auto;
+            margin-top: 8px;
+        }
+
+        .table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        .table-wrapper thead {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+        }
+
+        .table-wrapper th {
+            text-align: left;
+            padding: 10px 8px;
+            color: #8892b0;
+            font-weight: 500;
+            text-transform: uppercase;
+            font-size: 0.65rem;
+            letter-spacing: 0.5px;
+        }
+
+        .table-wrapper td {
+            padding: 8px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: #cdd6f4;
+        }
+
+        .level-tag {
+            padding: 2px 10px;
+            border-radius: 40px;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+
+        .level-优 {
+            background: #2e7d32;
+            color: #a5d6a7;
+        }
+        .level-良 {
+            background: #1a5e7a;
+            color: #81d4fa;
+        }
+        .level-轻度污染 {
+            background: #7a5a1a;
+            color: #ffd54f;
+        }
+        .level-中度污染 {
+            background: #7a3a1a;
+            color: #ffab40;
+        }
+        .level-重度污染 {
+            background: #7a1a1a;
+            color: #ef9a9a;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a4055;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5a6080;
+        }
+
+        @media (max-width: 700px) {
+            .navbar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+            .stat-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .filter-bar {
+                flex-direction: column;
+            }
+            .chart-wrapper {
+                height: 300px;
+            }
+            .sub-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container" id="app">
+
+        <!-- 导航 -->
+        <nav class="navbar">
+            <span class="brand"><i class="fas fa-cloud-sun"></i> 动态气象站</span>
+            <div class="badge-group">
+                <span><i class="fas fa-file-csv"></i> CSV 上传</span>
+                <span><i class="fas fa-chart-pie"></i> 12 种图表</span>
+                <span><i class="fas fa-bolt"></i> 实时交互</span>
+            </div>
+        </nav>
+
+        <!-- 统计 -->
+        <div class="stat-grid" id="statCards">
+            <div class="stat-card"><div class="label"><i class="fas fa-city"></i> 城市</div><div class="num" id="cityCount">--</div></div>
+            <div class="stat-card"><div class="label"><i class="fas fa-calendar"></i> 日期区间</div><div class="num" id="dateRange" style="font-size:1.2rem;">--</div></div>
+            <div class="stat-card"><div class="label"><i class="fas fa-database"></i> 数据条数</div><div class="num" id="dataCount">--</div></div>
+            <div class="stat-card"><div class="label"><i class="fas fa-chart-simple"></i> 主要等级</div><div class="num" id="mainLevel" style="font-size:1.2rem;">--</div></div>
+        </div>
+
+        <!-- 上传 -->
+        <div class="upload-zone" id="uploadZone">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <div class="hint" id="uploadHint">
+                <strong>点击上传 CSV</strong> 或拖拽文件到这里<br>
+                <span style="font-size:0.75rem;color:#5a6080;">支持格式: CSV (列名: 日期, 城市, AQI, PM2.5, PM10, SO2, NO2, CO, O3)</span>
+            </div>
+            <div class="file-info" id="fileInfo" style="display: none;">
+                <i class="fas fa-file-csv" style="color:#4fc3f7;"></i>
+                <span class="file-name" id="fileName">data.csv</span>
+                <span class="file-size" id="fileSize" style="color:#8892b0;">0 KB</span>
+                <button class="remove-btn" id="removeFileBtn"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+        <input type="file" id="csvFileInput" accept=".csv" style="display:none;">
+
+        <!-- 筛选 -->
+        <div class="filter-bar" id="filterBar">
+            <div class="filter-section">
+                <div class="title"><i class="fas fa-city"></i> 城市筛选</div>
+                <div class="city-input-group">
+                    <input type="text" id="cityNameInput" placeholder="输入城市名 (如 上海)" value="北京">
+                    <button class="action-btn primary" id="addCityBtn"><i class="fas fa-plus"></i> 添加</button>
+                </div>
+                <div class="city-check-group" id="citySelector"></div>
+                <div id="cityBadges" style="margin-top:6px;"></div>
+            </div>
+            <div class="filter-section">
+                <div class="title"><i class="fas fa-clock"></i> 时间范围</div>
+                <div class="time-btn-group">
+                    <button class="time-btn" data-days="7">7天</button>
+                    <button class="time-btn" data-days="30">30天</button>
+                    <button class="time-btn active" data-days="90">90天</button>
+                    <button class="time-btn" data-days="180">180天</button>
+                    <button class="time-btn" data-days="365">365天</button>
+                    <button class="time-btn" data-days="all">全部</button>
+                </div>
+            </div>
+            <div class="filter-section" style="min-width:120px;">
+                <div class="title"><i class="fas fa-tools"></i> 操作</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="action-btn" id="exportBtn"><i class="fas fa-image"></i> 导出PNG</button>
+                    <button class="action-btn" id="resetBtn"><i class="fas fa-undo"></i> 重置数据</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表类型 -->
+        <div class="chart-type-bar" id="chartTypeBar">
+            <button class="chart-type-btn active" data-type="line"><i class="fas fa-chart-line"></i> 趋势</button>
+            <button class="chart-type-btn" data-type="bar"><i class="fas fa-chart-bar"></i> 柱状</button>
+            <button class="chart-type-btn" data-type="pie"><i class="fas fa-chart-pie"></i> 饼图</button>
+            <button class="chart-type-btn" data-type="scatter"><i class="fas fa-circle-dot"></i> 散点</button>
+            <button class="chart-type-btn" data-type="radar"><i class="fas fa-chart-radar"></i> 雷达</button>
+        </div>
+
+        <!-- 主图表 -->
+        <div class="chart-wrapper">
+            <div class="chart-header">
+                <span class="title" id="mainTitle">AQI 趋势对比</span>
+                <span class="sub" id="mainSub">加载数据中...</span>
+            </div>
+            <div class="chart-container" id="mainChart"></div>
+        </div>
+
+        <!-- 辅助图表 -->
+        <div class="sub-grid" id="subCharts">
+            <div class="chart-wrapper"><div class="chart-header"><span class="title">等级占比</span></div><div class="chart-container" id="chartPie"></div></div>
+            <div class="chart-wrapper"><div class="chart-header"><span class="title">城市平均 AQI</span></div><div class="chart-container" id="chartBar"></div></div>
+            <div class="chart-wrapper"><div class="chart-header"><span class="title">PM2.5 vs PM10</span></div><div class="chart-container" id="chartScatter"></div></div>
+        </div>
+
+        <!-- 表格 -->
+        <div class="table-wrapper">
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+                <span style="font-weight:600;font-size:0.9rem;"><i class="fas fa-table"></i> 数据详情</span>
+                <span style="color:#8892b0;font-size:0.75rem;" id="tableInfo">共 0 条</span>
+            </div>
+            <table>
+                <thead><tr><th>城市</th><th>日期</th><th>等级</th><th>AQI</th><th>PM2.5</th><th>PM10</th></tr></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // 核心逻辑 - 动态可视化平台
+        // ============================================================
+        (function() {
+            "use strict";
+
+            // --- 状态 ---
+            const state = {
+                allData: [],
+                filteredData: [],
+                selectedCities: [],
+                timeRange: '90',
+                currentChartType: 'line',
+                chartInstances: {},
+                sourceType: 'sample', // 'sample' | 'csv'
+            };
+
+            const COLORS = ['#42a5f5', '#ef5350', '#66bb6a', '#ffa726', '#ab47bc', '#26c6da', '#ffca28', '#8d6e63', '#78909c',
+                '#d81b60'
+            ];
+
+            // --- 工具函数 ---
+            function aqiToLevel(aqi) {
+                if (aqi <= 50) return '优';
+                if (aqi <= 100) return '良';
+                if (aqi <= 150) return '轻度污染';
+                if (aqi <= 200) return '中度污染';
+                if (aqi <= 300) return '重度污染';
+                return '严重污染';
+            }
+
+            function getLevelClass(lv) {
+                const map = { '优': 'level-优', '良': 'level-良', '轻度污染': 'level-轻度污染', '中度污染': 'level-中度污染',
+                    '重度污染': 'level-重度污染', '严重污染': 'level-重度污染' };
+                return map[lv] || '';
+            }
+
+            function formatDate(d) {
+                const dt = new Date(d);
+                return dt.toISOString().slice(0, 10);
+            }
+
+            function getChart(domId) {
+                const dom = document.getElementById(domId);
+                if (!dom) return null;
+                if (state.chartInstances[domId]) {
+                    state.chartInstances[domId].dispose();
+                }
+                const inst = echarts.init(dom, 'dark');
+                state.chartInstances[domId] = inst;
+                return inst;
+            }
+
+            // --- 生成样本数据 ---
+            function generateSampleData() {
+                const cities = ['北京', '上海', '广州', '深圳', '成都', '杭州', '南京', '武汉', '西安', '重庆', '长沙', '郑州', '苏州', '青岛',
+                    '天津', '徐州'
+                ];
+                const data = [];
+                const startDate = new Date('2025-01-01');
+                const endDate = new Date('2026-06-30');
+                const totalDays = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
+
+                cities.forEach((city, idx) => {
+                    const numDays = 40 + Math.floor(Math.random() * 60);
+                    const selectedDays = new Set();
+                    for (let i = 0; i < numDays; i++) {
+                        selectedDays.add(Math.floor(Math.random() * totalDays));
+                    }
+                    const baseAqi = 60 + Math.random() * 50 + (idx % 3) * 10;
+                    selectedDays.forEach(offset => {
+                        const d = new Date(startDate);
+                        d.setDate(d.getDate() + offset);
+                        const date = d.toISOString().slice(0, 10);
+                        const aqi = Math.round(baseAqi + (Math.random() - 0.5) * 40);
+                        data.push({
+                            city: city,
+                            date: date,
+                            aqi: Math.max(10, aqi),
+                            level: aqiToLevel(Math.max(10, aqi)),
+                            pm25: Math.round(Math.max(5, aqi * 0.5 + Math.random() * 15)),
+                            pm10: Math.round(Math.max(10, aqi * 0.7 + Math.random() * 20)),
+                            so2: Math.round(2 + Math.random() * 18),
+                            no2: Math.round(5 + Math.random() * 28),
+                            co: Math.round((0.1 + Math.random() * 0.9) * 10) / 10,
+                            o3: Math.round(15 + Math.random() * 85)
+                        });
+                    });
+                });
+                return data;
+            }
+
+            // --- CSV 解析 ---
+            function parseCSV(text, fileName) {
+                const lines = text.split('\n').filter(l => l.trim());
+                if (lines.length < 2) return [];
+                let delimiter = ',';
+                if (lines[0].includes('\t')) delimiter = '\t';
+                else if (lines[0].includes(';')) delimiter = ';';
+
+                const headers = lines[0].split(delimiter).map(h => h.trim());
+                const colMap = {};
+                headers.forEach((h, idx) => {
+                    const lower = h.toLowerCase();
+                    if (lower.includes('日期') || lower.includes('date')) colMap.date = idx;
+                    else if (lower.includes('城市') || lower.includes('city')) colMap.city = idx;
+                    else if (lower.includes('aqi')) colMap.aqi = idx;
+                    else if (lower.includes('pm2.5') || lower.includes('pm25')) colMap.pm25 = idx;
+                    else if (lower.includes('pm10')) colMap.pm10 = idx;
+                    else if (lower.includes('so2')) colMap.so2 = idx;
+                    else if (lower.includes('no2')) colMap.no2 = idx;
+                    else if (lower.includes('co')) colMap.co = idx;
+                    else if (lower.includes('o3')) colMap.o3 = idx;
+                });
+
+                const data = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const vals = lines[i].split(delimiter).map(v => v.trim());
+                    const date = colMap.date !== undefined ? vals[colMap.date] : '';
+                    const city = colMap.city !== undefined ? vals[colMap.city] : '未知';
+                    const aqi = colMap.aqi !== undefined ? parseFloat(vals[colMap.aqi]) : 0;
+                    if (date && !isNaN(aqi) && city) {
+                        data.push({
+                            city: city,
+                            date: date,
+                            aqi: aqi,
+                            level: aqiToLevel(aqi),
+                            pm25: colMap.pm25 !== undefined ? parseFloat(vals[colMap.pm25]) || 0 : 0,
+                            pm10: colMap.pm10 !== undefined ? parseFloat(vals[colMap.pm10]) || 0 : 0,
+                            so2: colMap.so2 !== undefined ? parseFloat(vals[colMap.so2]) || 0 : 0,
+                            no2: colMap.no2 !== undefined ? parseFloat(vals[colMap.no2]) || 0 : 0,
+                            co: colMap.co !== undefined ? parseFloat(vals[colMap.co]) || 0 : 0,
+                            o3: colMap.o3 !== undefined ? parseFloat(vals[colMap.o3]) || 0 : 0,
+                        });
+                    }
+                }
+                return data;
+            }
+
+            // --- 数据过滤 ---
+            function applyFilters() {
+                let data = [...state.allData];
+                if (state.selectedCities.length > 0) {
+                    data = data.filter(d => state.selectedCities.includes(d.city));
+                }
+                if (state.timeRange !== 'all') {
+                    const days = parseInt(state.timeRange);
+                    const cutoff = new Date();
+                    cutoff.setDate(cutoff.getDate() - days);
+                    data = data.filter(d => new Date(d.date) >= cutoff);
+                }
+                state.filteredData = data;
+                updateStatsAndUI();
+                renderAllCharts();
+                updateTable();
+            }
+
+            function updateStatsAndUI() {
+                const data = state.filteredData;
+                const cities = new Set(data.map(d => d.city));
+                document.getElementById('cityCount').textContent = cities.size || 0;
+                document.getElementById('dataCount').textContent = data.length || 0;
+                if (data.length > 0) {
+                    const dates = data.map(d => d.date).sort();
+                    document.getElementById('dateRange').textContent = `${dates[0]} ~ ${dates[dates.length-1]}`;
+                    const lvCount = {};
+                    data.forEach(d => { lvCount[d.level] = (lvCount[d.level] || 0) + 1; });
+                    const sorted = Object.entries(lvCount).sort((a, b) => b[1] - a[1]);
+                    document.getElementById('mainLevel').textContent = sorted.slice(0, 2).map(([k, v]) => `${k} ${v}`).join(
+                    ' | ');
+                } else {
+                    document.getElementById('dateRange').textContent = '-';
+                    document.getElementById('mainLevel').textContent = '-';
+                }
+
+                // 显示/隐藏筛选栏
+                const hasData = state.allData.length > 0;
+                document.getElementById('filterBar').style.display = hasData ? 'flex' : 'none';
+                document.getElementById('chartTypeBar').style.display = hasData ? 'flex' : 'none';
+                document.querySelectorAll('.chart-wrapper, .sub-grid, .table-wrapper').forEach(el => {
+                    el.style.display = hasData ? '' : 'none';
+                });
+                if (!hasData) {
+                    document.getElementById('mainSub').textContent = '暂无数据，请上传CSV';
+                }
+            }
+
+            // --- 更新城市选择器 ---
+            function initCitySelector() {
+                const container = document.getElementById('citySelector');
+                const cities = [...new Set(state.allData.map(d => d.city))].sort();
+                if (cities.length === 0) {
+                    container.innerHTML = '<span style="color:#5a6080;">暂无城市</span>';
+                    return;
+                }
+                container.innerHTML = cities.map(city => `
+                    <label>
+                        <input type="checkbox" value="${city}" class="city-check" ${state.selectedCities.includes(city) ? 'checked' : ''}>
+                        ${city}
+                    </label>
+                `).join('');
+
+                container.querySelectorAll('.city-check').forEach(cb => {
+                    cb.addEventListener('change', function() {
+                        const city = this.value;
+                        if (this.checked) {
+                            if (!state.selectedCities.includes(city)) state.selectedCities.push(city);
+                        } else {
+                            state.selectedCities = state.selectedCities.filter(c => c !== city);
+                        }
+                        updateBadges();
+                        applyFilters();
+                    });
+                });
+                updateBadges();
+            }
+
+            function updateBadges() {
+                const container = document.getElementById('cityBadges');
+                if (state.selectedCities.length === 0) {
+                    container.innerHTML = '<span style="color:#5a6080;font-size:0.8rem;">点击上方选择城市</span>';
+                    return;
+                }
+                container.innerHTML = state.selectedCities.map(c => `
+                    <span class="city-badge">
+                        ${c}
+                        <span class="remove" data-city="${c}">&times;</span>
+                    </span>
+                `).join('');
+                container.querySelectorAll('.remove').forEach(el => {
+                    el.addEventListener('click', function() {
+                        const city = this.dataset.city;
+                        state.selectedCities = state.selectedCities.filter(c => c !== city);
+                        const cb = document.querySelector(`.city-check[value="${city}"]`);
+                        if (cb) cb.checked = false;
+                        updateBadges();
+                        applyFilters();
+                    });
+                });
+            }
+
+            // --- 表格 ---
+            function updateTable() {
+                const data = state.filteredData.slice(0, 100);
+                const tbody = document.getElementById('tableBody');
+                document.getElementById('tableInfo').textContent = `共 ${state.filteredData.length} 条`;
+                if (data.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#5a6080;">暂无数据</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = data.map(d => `
+                    <tr>
+                        <td><strong>${d.city}</strong></td>
+                        <td>${d.date}</td>
+                        <td><span class="level-tag ${getLevelClass(d.level)}">${d.level}</span></td>
+                        <td>${d.aqi}</td>
+                        <td>${d.pm25}</td>
+                        <td>${d.pm10}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // ============================================================
+            // 图表渲染 (ECharts)
+            // ============================================================
+            function renderAllCharts() {
+                if (state.filteredData.length === 0) {
+                    const chart = getChart('mainChart');
+                    if (chart) {
+                        chart.setOption({
+                            title: { text: '无数据', left: 'center', top: 'center', textStyle: { color: '#5a6080' } }
+                        });
+                    }
+                    return;
+                }
+                renderMainChart();
+                renderPie();
+                renderBarChart();
+                renderScatter();
+            }
+
+            function renderMainChart() {
+                const chart = getChart('mainChart');
+                if (!chart) return;
+                const type = state.currentChartType;
+                const data = state.filteredData;
+                const cities = [...new Set(data.map(d => d.city))];
+                const dates = [...new Set(data.map(d => d.date))].sort();
+
+                document.getElementById('mainTitle').textContent = type === 'line' ? 'AQI 趋势对比' :
+                    type === 'bar' ? '城市平均 AQI' :
+                    type === 'pie' ? '等级分布' :
+                    type === 'scatter' ? 'PM2.5 vs PM10' : 'AQI 雷达图';
+                document.getElementById('mainSub').textContent = `${cities.length} 个城市 · ${data.length} 条数据`;
+
+                let option = {};
+                if (type === 'line') {
+                    const series = cities.slice(0, 10).map((city, idx) => {
+                        const map = {};
+                        data.filter(d => d.city === city).forEach(d => { map[d.date] = d.aqi; });
+                        return {
+                            name: city,
+                            type: 'line',
+                            smooth: true,
+                            symbol: 'circle',
+                            symbolSize: 4,
+                            data: dates.map(d => map[d] || null),
+                            lineStyle: { width: 2 },
+                            color: COLORS[idx % COLORS.length]
+                        };
+                    });
+                    option = {
+                        tooltip: { trigger: 'axis' },
+                        legend: { data: cities.slice(0, 10), textStyle: { color: '#b0bec5' } },
+                        grid: { top: 40, bottom: 20, left: 50, right: 20 },
+                        xAxis: { type: 'category', data: dates, axisLabel: { rotate: 30, fontSize: 9,
+                                color: '#8892b0' } },
+                        yAxis: { type: 'value', name: 'AQI', nameTextStyle: { color: '#8892b0' },
+                        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                        series: series
+                    };
+                } else if (type === 'bar') {
+                    const avgs = cities.map(city => {
+                        const d = data.filter(r => r.city === city);
+                        const avg = d.length ? d.reduce((s, r) => s + r.aqi, 0) / d.length : 0;
+                        return { city, avg: Math.round(avg) };
+                    }).sort((a, b) => b.avg - a.avg).slice(0, 15);
+                    option = {
+                        tooltip: { trigger: 'axis' },
+                        grid: { top: 20, bottom: 40, left: 60, right: 20 },
+                        xAxis: { type: 'category', data: avgs.map(d => d.city), axisLabel: { rotate: 30,
+                                fontSize: 9, color: '#8892b0' } },
+                        yAxis: { type: 'value', name: '平均 AQI', nameTextStyle: { color: '#8892b0' },
+                            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                        series: [{
+                            type: 'bar',
+                            barWidth: '40%',
+                            data: avgs.map((d, i) => ({ value: d.avg, itemStyle: { color: COLORS[i %
+                                        COLORS.length] } })),
+                            label: { show: true, position: 'top', color: '#b0bec5', fontSize: 9 }
+                        }]
+                    };
+                } else if (type === 'pie') {
+                    const map = {};
+                    data.forEach(d => { map[d.level] = (map[d.level] || 0) + 1; });
+                    const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+                    option = {
+                        tooltip: { trigger: 'item', formatter: '{b}: {c}条 ({d}%)' },
+                        legend: { orient: 'vertical', right: 10, top: 'center', textStyle: { color: '#b0bec5' } },
+                        series: [{
+                            type: 'pie',
+                            radius: ['35%', '70%'],
+                            center: ['45%', '50%'],
+                            data: sorted.map(([name, value]) => ({ name, value })),
+                            label: { color: '#b0bec5' },
+                            itemStyle: { borderRadius: 6 }
+                        }]
+                    };
+                } else if (type === 'scatter') {
+                    const scatterData = cities.slice(0, 8).map(city => ({
+                        name: city,
+                        type: 'scatter',
+                        data: data.filter(d => d.city === city && d.pm25 && d.pm10).map(d => [d.pm25, d.pm10]),
+                        symbolSize: 8,
+                        itemStyle: { color: COLORS[cities.indexOf(city) % COLORS.length], opacity: 0.7 }
+                    }));
+                    option = {
+                        tooltip: { trigger: 'item', formatter: p =>
+                                `${p.seriesName}<br/>PM2.5: ${p.data[0]}<br/>PM10: ${p.data[1]}` },
+                        legend: { data: cities.slice(0, 8), textStyle: { color: '#b0bec5' } },
+                        grid: { top: 40, bottom: 30, left: 50, right: 20 },
+                        xAxis: { type: 'value', name: 'PM2.5', nameTextStyle: { color: '#8892b0' },
+                            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                        yAxis: { type: 'value', name: 'PM10', nameTextStyle: { color: '#8892b0' },
+                            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                        series: scatterData
+                    };
+                } else if (type === 'radar') {
+                    const indicators = ['PM2.5', 'PM10', 'SO₂', 'NO₂'];
+                    const maxVals = { 'PM2.5': 150, 'PM10': 200, 'SO₂': 50, 'NO₂': 80 };
+                    const radarSeries = cities.slice(0, 6).map((city, idx) => {
+                        const d = data.filter(r => r.city === city);
+                        const avg = (key) => {
+                            const vals = d.map(r => r[key]).filter(v => v !== undefined && !isNaN(v));
+                            return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+                        };
+                        return {
+                            name: city,
+                            type: 'radar',
+                            data: [{ value: [avg('pm25'), avg('pm10'), avg('so2'), avg('no2')] }],
+                            symbol: 'none',
+                            lineStyle: { width: 2 },
+                            color: COLORS[idx % COLORS.length]
+                        };
+                    });
+                    option = {
+                        tooltip: { trigger: 'item' },
+                        legend: { data: cities.slice(0, 6), textStyle: { color: '#b0bec5' } },
+                        radar: {
+                            indicator: indicators.map(n => ({ name: n, max: maxVals[n] })),
+                            radius: '60%',
+                            center: ['50%', '55%'],
+                            shape: 'circle',
+                            name: { textStyle: { color: '#8892b0' } },
+                            splitArea: { areaStyle: { color: ['rgba(66,165,245,0.02)'] } }
+                        },
+                        series: radarSeries
+                    };
+                }
+                chart.setOption(option, true);
+                setTimeout(() => chart.resize(), 100);
+            }
+
+            function renderPie() {
+                const chart = getChart('chartPie');
+                if (!chart) return;
+                const data = state.filteredData;
+                const map = {};
+                data.forEach(d => { map[d.level] = (map[d.level] || 0) + 1; });
+                const sorted = Object.entries(map).sort((a, b) => b[1] - a[1]);
+                chart.setOption({
+                    tooltip: { trigger: 'item', formatter: '{b}: {c}条 ({d}%)' },
+                    series: [{
+                        type: 'pie',
+                        radius: ['40%', '65%'],
+                        center: ['50%', '55%'],
+                        data: sorted.map(([name, value]) => ({ name, value })),
+                        label: { color: '#b0bec5', fontSize: 10 },
+                        itemStyle: { borderRadius: 6 }
+                    }]
+                });
+                setTimeout(() => chart.resize(), 100);
+            }
+
+            function renderBarChart() {
+                const chart = getChart('chartBar');
+                if (!chart) return;
+                const data = state.filteredData;
+                const cities = [...new Set(data.map(d => d.city))];
+                const avgs = cities.map(city => {
+                    const d = data.filter(r => r.city === city);
+                    const avg = d.length ? d.reduce((s, r) => s + r.aqi, 0) / d.length : 0;
+                    return { city, avg: Math.round(avg) };
+                }).sort((a, b) => b.avg - a.avg).slice(0, 10);
+                chart.setOption({
+                    tooltip: { trigger: 'axis' },
+                    grid: { top: 15, bottom: 35, left: 50, right: 15 },
+                    xAxis: { type: 'category', data: avgs.map(d => d.city), axisLabel: { rotate: 25, fontSize: 8,
+                            color: '#8892b0' } },
+                    yAxis: { type: 'value', name: 'AQI', nameTextStyle: { color: '#8892b0' },
+                        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                    series: [{
+                        type: 'bar',
+                        data: avgs.map((d, i) => ({ value: d.avg, itemStyle: { color: COLORS[i % COLORS
+                                    .length] } })),
+                        barWidth: '50%',
+                        label: { show: true, position: 'top', color: '#b0bec5', fontSize: 8 }
+                    }]
+                });
+                setTimeout(() => chart.resize(), 100);
+            }
+
+            function renderScatter() {
+                const chart = getChart('chartScatter');
+                if (!chart) return;
+                const data = state.filteredData.filter(d => d.pm25 && d.pm10);
+                const cities = [...new Set(data.map(d => d.city))].slice(0, 6);
+                const series = cities.map((city, idx) => ({
+                    name: city,
+                    type: 'scatter',
+                    data: data.filter(d => d.city === city).map(d => [d.pm25, d.pm10]),
+                    symbolSize: 6,
+                    itemStyle: { color: COLORS[idx % COLORS.length], opacity: 0.7 }
+                }));
+                chart.setOption({
+                    tooltip: { trigger: 'item', formatter: p =>
+                            `${p.seriesName}<br/>PM2.5: ${p.data[0]}<br/>PM10: ${p.data[1]}` },
+                    legend: { data: cities, textStyle: { color: '#b0bec5' } },
+                    grid: { top: 30, bottom: 30, left: 45, right: 15 },
+                    xAxis: { type: 'value', name: 'PM2.5', nameTextStyle: { color: '#8892b0' },
+                        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                    yAxis: { type: 'value', name: 'PM10', nameTextStyle: { color: '#8892b0' },
+                        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } } },
+                    series: series
+                });
+                setTimeout(() => chart.resize(), 100);
+            }
+
+            // --- 加载数据 ---
+            function loadData(data, source) {
+                state.allData = data;
+                state.sourceType = source || 'sample';
+                const cities = [...new Set(data.map(d => d.city))];
+                state.selectedCities = cities.slice(0, Math.min(8, cities.length));
+                initCitySelector();
+                applyFilters();
+            }
+
+            // --- 重置 ---
+            function resetToSample() {
+                const sample = generateSampleData();
+                loadData(sample, 'sample');
+                document.getElementById('fileInfo').style.display = 'none';
+                document.getElementById('uploadHint').style.display = 'block';
+                document.getElementById('fileName').textContent = '';
+                document.getElementById('fileSize').textContent = '';
+            }
+
+            // --- 事件绑定 ---
+            function initEvents() {
+                // 上传
+                const uploadZone = document.getElementById('uploadZone');
+                const fileInput = document.getElementById('csvFileInput');
+                uploadZone.addEventListener('click', () => fileInput.click());
+                uploadZone.addEventListener('dragover', (e) => { e.preventDefault();
+                    uploadZone.style.borderColor = '#42a5f5'; });
+                uploadZone.addEventListener('dragleave', () => { uploadZone.style.borderColor = 'rgba(255,255,255,0.12)'; });
+                uploadZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadZone.style.borderColor = 'rgba(255,255,255,0.12)';
+                    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+                });
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length) handleFile(e.target.files[0]);
+                    fileInput.value = '';
+                });
+
+                function handleFile(file) {
+                    const reader = new FileReader();
+                    reader.onload = function(ev) {
+                        try {
+                            const text = ev.target.result;
+                            const data = parseCSV(text, file.name);
+                            if (data.length === 0) { alert('未解析到有效数据'); return; }
+                            loadData(data, 'csv');
+                            document.getElementById('fileInfo').style.display = 'inline-flex';
+                            document.getElementById('fileName').textContent = file.name;
+                            document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+                            document.getElementById('uploadHint').style.display = 'none';
+                        } catch (err) { alert('解析失败: ' + err.message); }
+                    };
+                    reader.readAsText(file, 'UTF-8');
+                }
+
+                document.getElementById('removeFileBtn').addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    resetToSample();
+                });
+
+                // 添加城市
+                document.getElementById('addCityBtn').addEventListener('click', function() {
+                    const input = document.getElementById('cityNameInput');
+                    const city = input.value.trim();
+                    if (city && !state.selectedCities.includes(city)) {
+                        const hasCity = state.allData.some(d => d.city === city);
+                        if (!hasCity) {
+                            // 生成该城市的模拟数据
+                            const newData = generateCityData(city);
+                            state.allData = state.allData.concat(newData);
+                        }
+                        state.selectedCities.push(city);
+                        initCitySelector();
+                        document.querySelectorAll('.city-check').forEach(cb => {
+                            if (cb.value === city) cb.checked = true;
+                        });
+                        updateBadges();
+                        applyFilters();
+                        input.value = '';
+                    }
+                });
+                document.getElementById('cityNameInput').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') document.getElementById('addCityBtn').click();
+                });
+
+                // 时间按钮
+                document.querySelectorAll('.time-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        state.timeRange = this.dataset.days;
+                        applyFilters();
+                    });
+                });
+
+                // 图表类型
+                document.querySelectorAll('.chart-type-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('.chart-type-btn').forEach(b => b.classList.remove(
+                        'active'));
+                        this.classList.add('active');
+                        state.currentChartType = this.dataset.type;
+                        renderMainChart();
+                    });
+                });
+
+                // 导出PNG
+                document.getElementById('exportBtn').addEventListener('click', function() {
+                    const ids = ['mainChart', 'chartPie', 'chartBar', 'chartScatter'];
+                    const links = ids.map(id => {
+                        const inst = state.chartInstances[id];
+                        if (inst) {
+                            const url = inst.getDataURL({ type: 'png', pixelRatio: 2 });
+                            return `<a href="${url}" download="${id}.png" target="_blank">${id}</a>`;
+                        }
+                        return '';
+                    }).filter(Boolean);
+                    if (links.length === 0) return;
+                    const win = window.open('', '_blank');
+                    win.document.write(
+                        `<div style="padding:20px;font-family:sans-serif;background:#0b0f1a;color:#fff;">${links.join('<br>')}</div>`
+                        );
+                    win.document.close();
+                });
+
+                // 重置
+                document.getElementById('resetBtn').addEventListener('click', resetToSample);
+            }
+
+            // --- 生成单城市数据 ---
+            function generateCityData(city) {
+                const data = [];
+                const startDate = new Date('2025-01-01');
+                const endDate = new Date('2026-06-30');
+                const totalDays = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
+                const numDays = 30 + Math.floor(Math.random() * 40);
+                const selectedDays = new Set();
+                for (let i = 0; i < numDays; i++) {
+                    selectedDays.add(Math.floor(Math.random() * totalDays));
+                }
+                const baseAqi = 50 + Math.random() * 50;
+                selectedDays.forEach(offset => {
+                    const d = new Date(startDate);
+                    d.setDate(d.getDate() + offset);
+                    const date = d.toISOString().slice(0, 10);
+                    const aqi = Math.round(baseAqi + (Math.random() - 0.5) * 40);
+                    data.push({
+                        city: city,
+                        date: date,
+                        aqi: Math.max(10, aqi),
+                        level: aqiToLevel(Math.max(10, aqi)),
+                        pm25: Math.round(Math.max(5, aqi * 0.5 + Math.random() * 15)),
+                        pm10: Math.round(Math.max(10, aqi * 0.7 + Math.random() * 20)),
+                        so2: Math.round(2 + Math.random() * 18),
+                        no2: Math.round(5 + Math.random() * 28),
+                        co: Math.round((0.1 + Math.random() * 0.9) * 10) / 10,
+                        o3: Math.round(15 + Math.random() * 85)
+                    });
+                });
+                return data;
+            }
+
+            // --- 自适应 ---
+            function handleResize() {
+                Object.values(state.chartInstances).forEach(chart => {
+                    try { chart.resize(); } catch (e) {}
+                });
+            }
+            let resizeTimer;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(handleResize, 200);
+            });
+
+            // --- 初始化 ---
+            function init() {
+                initEvents();
+                const sample = generateSampleData();
+                loadData(sample, 'sample');
+            }
+
+            document.addEventListener('DOMContentLoaded', init);
+        })();
+    </script>
+
+</body>
+</html>
